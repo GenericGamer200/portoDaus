@@ -13,6 +13,9 @@ const techStack = [
   { name: "MariaDB", icon: "mariadb.svg" },
   { name: "Git", icon: "git.svg", extraClass: "invert" },
   { name: "GitHub", icon: "github.svg", extraClass: "invert" },
+  { name: "Vite.js", icon: "vitejs.svg" },
+  { name: "Python", icon: "python.svg" },
+  { name: "Lua", icon: "lua.svg" },
 ];
 
 const techGrid = document.getElementById("tech-grid");
@@ -79,10 +82,7 @@ mobileLinks.forEach((link) => {
 
 document.body.classList.add("overflow-hidden"); // biar ga bisa scroll pas preloader
 
-gsap.set(
-  ["#bracket-left", "#bracket-right", "#loader-text", "#progress-fill"],
-  { opacity: 0 },
-);
+gsap.set(["#bracket-left", "#bracket-right", "#loader-text", "#progress-fill"], { opacity: 0 });
 
 gsap
   .timeline({
@@ -99,27 +99,11 @@ gsap
       }),
   })
   //logika animasi preloader
-  .to(
-    "#bracket-left",
-    { x: -50, opacity: 1, duration: 1.3, ease: "power2.inOut" },
-    0.4,
-  )
-  .to(
-    "#bracket-right",
-    { x: 50, opacity: 1, duration: 1.3, ease: "power2.inOut" },
-    "<",
-  )
-  .to(
-    "#progress-fill",
-    { width: "100%", opacity: 1, duration: 1.3, ease: "power2.inOut" },
-    "<",
-  )
+  .to("#bracket-left", { x: -50, opacity: 1, duration: 1.3, ease: "power2.inOut" }, 0.4)
+  .to("#bracket-right", { x: 50, opacity: 1, duration: 1.3, ease: "power2.inOut" }, "<")
+  .to("#progress-fill", { width: "100%", opacity: 1, duration: 1.3, ease: "power2.inOut" }, "<")
   .to("#loader-text", { opacity: 1, duration: 0.7, ease: "power3.out" }, 1.8)
-  .to(
-    "#loader-text",
-    { scale: 1, duration: 0.55, ease: "elastic.out(1.05,0.5)" },
-    "-=0.35",
-  )
+  .to("#loader-text", { scale: 1, duration: 0.55, ease: "elastic.out(1.05,0.5)" }, "-=0.35")
   .to({}, { duration: 0.3 });
 
 // logika scroll reveal, pake IntersectionObserver API buat deteksi elemen yang masuk viewport, terus kasih animasi fade in sesuai arah masuknya
@@ -133,17 +117,10 @@ function initScrollReveal() {
         const el = entry.target;
         let anim = "animate-fade-in-up"; // default animasi kalo masuk dari bawah
 
-        if (el.classList.contains("-translate-x-[30px]"))
-          anim = "animate-fade-in-left";
-        if (el.classList.contains("translate-x-[30px]"))
-          anim = "animate-fade-in-right";
+        if (el.classList.contains("-translate-x-[30px]")) anim = "animate-fade-in-left";
+        if (el.classList.contains("translate-x-[30px]")) anim = "animate-fade-in-right";
 
-        el.classList.remove(
-          "opacity-0",
-          "translate-y-[30px]",
-          "-translate-x-[30px]",
-          "translate-x-[30px]",
-        );
+        el.classList.remove("opacity-0", "translate-y-[30px]", "-translate-x-[30px]", "translate-x-[30px]");
         el.classList.add(anim);
         obs.unobserve(el);
       });
@@ -152,4 +129,88 @@ function initScrollReveal() {
   );
 
   document.querySelectorAll(".will-reveal").forEach((el) => obs.observe(el)); // observe semua elemen dengan class will-reveal
+}
+
+//logika popup window buat project kalo link kosong
+import { projects } from "./projects.js";
+
+const projectsGrid = document.getElementById("projects-grid");
+const modal = document.getElementById("unpublished-modal");
+const closeModalBtn = document.getElementById("close-modal-btn");
+
+function openModal() {
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeModal() {
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+if (projectsGrid) {
+  projects.forEach((project) => {
+    const hasLink = project.link && project.link.trim() !== "";
+
+    const card = document.createElement("article");
+    card.className =
+      "group bg-border/10 border border-border rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 hover:border-accent/60 hover:-translate-y-1";
+
+    card.innerHTML = `
+      <div>
+        <div class="w-full h-48 overflow-hidden border-b border-border bg-bg">
+          <img
+            src="${project.img}"
+            alt="${project.title}"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </div>
+        <div class="p-6">
+          <h3 class="text-text font-black text-xl tracking-tight mb-2">
+            ${project.title}
+          </h3>
+          <p class="text-text/70 text-sm leading-relaxed">
+            ${project.summary}
+          </p>
+        </div>
+      </div>
+      <div class="px-6 pb-6 pt-2">
+        <a
+          href="${hasLink ? project.link : "#"}"
+          ${hasLink ? 'target="_blank" rel="noopener noreferrer"' : ""}
+          class="project-link inline-flex items-center justify-center w-full border border-border text-text px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-text hover:text-bg transition-all"
+        >
+          Lihat Project
+        </a>
+      </div>
+    `;
+
+    // Show popup if link is empty
+    const linkBtn = card.querySelector(".project-link");
+    linkBtn.addEventListener("click", (e) => {
+      if (!hasLink) {
+        e.preventDefault();
+        openModal();
+      }
+    });
+
+    projectsGrid.appendChild(card);
+  });
+}
+
+// Close modal handlers
+if (modal && closeModalBtn) {
+  closeModalBtn.addEventListener("click", closeModal);
+
+  // Close when clicking the backdrop
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  // Close with Escape key
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+      closeModal();
+    }
+  });
 }
